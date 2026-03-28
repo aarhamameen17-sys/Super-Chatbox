@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Super Chatbox</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="panel left-panel">
+        <div class="logo-block">
+          <img src="Superchatboxlogo.ico" alt="Super Chatbox logo" />
+          <div>
+            <h1>Super Chatbox</h1>
+            <p>Professional AI workspace with attachments, streaming, and smart prompts.</p>
+          </div>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <h3>Smart Prompts</h3>
+            <p>Preset templates keep conversations focused on demos, Q&A, or creative assistance.</p>
+          </article>
+          <article class="feature-card">
+            <h3>File Support</h3>
+            <p>Drop PDFs, code snippets, or images and describe the task in seconds.</p>
+          </article>
+          <article class="feature-card">
+            <h3>Realtime Voice</h3>
+            <p>Listen to every reply aloud with SpeechSynthesis for an immersive demo.</p>
+          </article>
+          <article class="feature-card">
+            <h3>Image Studio</h3>
+            <p>Generate concept art powered by Stable Diffusion and show it inline.</p>
+          </article>
+        </div>
+
+        <div class="login-card">
+          <header class="login-card__header">
+            <h2>Secure Access</h2>
+            <span id="user-status">Checking credentials…</span>
+          </header>
+          <div class="status-row">
+            <span>Session</span>
+            <strong id="connection-status">Offline</strong>
+          </div>
+          <div class="login-card__actions">
+            <button id="google-login" class="google-btn">
+              <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" alt="Google" />
+              Sign in with Google
+            </button>
+            <button id="logout-btn" class="ghost-btn">Log out</button>
+          </div>
+          <p class="hint-pill">Google OAuth 2.0 keeps your space private.</p>
+        </div>
+
+        <div>
+          <p class="hint-pill">Quick starter prompts</p>
+          <div class="quick-prompts">
+            <button data-prompt="Write me a friendly welcome message for new users.">Friendly intro</button>
+            <button data-prompt="Summarize the key takeaways from this chat.">Summarize</button>
+            <button data-prompt="List 3 ideas for a marketing campaign about AI.">Marketing ideas</button>
+            <button data-prompt="Explain how to upgrade this codebase in plain English.">Explain code</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="panel chat-panel">
+        <header class="chat-panel__header">
+          <div>
+            <h2>AI Conversation</h2>
+            <span class="hint-pill">Model: GPT-2 · Endpoint: Hugging Face</span>
+          </div>
+          <div class="chip" id="chip-status">Ready</div>
+        </header>
+
+        <div id="chat" class="chat-panel__messages"></div>
+
+        <div class="chat-panel__footer">
+          <textarea id="message" placeholder="Ask anything..."></textarea>
+          <div class="footer-actions">
+            <button id="send-btn" class="primary-btn">Send Message</button>
+            <button id="new-chat-btn" class="ghost-btn">New Chat</button>
+            <label class="file-upload">
+              Upload File
+              <input type="file" id="fileInput" accept="image/*,.pdf,.txt,.md,.zip" />
+            </label>
+          </div>
+          <div class="image-row">
+            <input type="text" id="imagePrompt" placeholder="Describe an image you want" />
+            <button id="generate-btn" class="secondary-btn">Generate Image</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      const chatHistory = [];
+      const messageInput = document.getElementById('message');
+      const chatContainer = document.getElementById('chat');
+      const sendButton = document.getElementById('send-btn');
+      const newChatButton = document.getElementById('new-chat-btn');
+      const googleLoginButton = document.getElementById('google-login');
+      const logoutButton = document.getElementById('logout-btn');
+      const statusText = document.getElementById('user-status');
+      const connectionStatus = document.getElementById('connection-status');
+      const chipStatus = document.getElementById('chip-status');
+      const fileInput = document.getElementById('fileInput');
+      const imagePromptInput = document.getElementById('imagePrompt');
+      const generateButton = document.getElementById('generate-btn');
+      const toastEl = document.getElementById('toast');
+      const quickPromptButtons = document.querySelectorAll('.quick-prompts button');
+
+      const showToast = (message) => {
+        toastEl.textContent = message;
+        toastEl.classList.add('visible');
+        setTimeout(() => toastEl.classList.remove('visible'), 2600);
+      };
+
+      const scrollChat = () => {
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+      };
+
+      const createMessageElement = (role, content, isImage = false) => {
+        const wrapper = document.createElement('div');
+        wrapper.classList.add('message', role === 'user' ? 'user' : 'assistant');
+
+        if (isImage) {
+          const img = document.createElement('img');
+          img.src = content;
+          img.alt = 'Generated art';
+          wrapper.appendChild(img);
+        } else {
+          wrapper.textContent = content;
+        }
+
+        chatContainer.appendChild(wrapper);
+        scrollChat();
+        return wrapper;
+      };
+
+      const setChipStatus = (text, color = 'var(--text)') => {
+        chipStatus.textContent = text;
+        chipStatus.style.borderColor = color;
+        chipStatus.style.color = color;
+      };
+
+      const createTypingIndicator = () => {
+        const typing = document.createElement('div');
+        typing.classList.add('message', 'assistant');
+        typing.innerHTML =
+          '<div class="bot-typing"><span></span><span></span><span></span></div>';
+        chatContainer.appendChild(typing);
+        scrollChat();
+        return typing;
+      };
+
+      const addMessage = (role, payload, isImage = false) => {
+        createMessageElement(role, payload, isImage);
+      };
+
+      const newChat = () => {
+        chatHistory.length = 0;
+        chatContainer.innerHTML = '';
+        showToast('New session ready');
+      };
+
+      const sendMessage = async () => {
+        const message = messageInput.value.trim();
+        if (!message) return;
+
+        addMessage('user', message);
+        messageInput.value = '';
+        chatHistory.push({ role: 'user', content: message });
+
+        const typingIndicator = createTypingIndicator();
+        setChipStatus('Thinking...', 'var(--muted)');
+
+        try {
+          const response = await fetch('/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message, chatHistory })
+          });
+
+          const data = await response.json();
+          typingIndicator.remove();
+
+          const reply = data.reply || 'No reply from AI.';
+          addMessage('assistant', reply);
+          chatHistory.push({ role: 'assistant', content: reply });
+          setChipStatus('Response ready', 'var(--accent-strong)');
+
+          const utterance = new SpeechSynthesisUtterance(reply);
+          speechSynthesis.speak(utterance);
+        } catch (err) {
+          console.error(err);
+          typingIndicator.remove();
+          addMessage('assistant', 'Unable to reach the Hugging Face API right now.');
+          setChipStatus('Offline', '#ff4d4f');
+        }
+      };
+
+      const triggerQuickPrompt = (prompt) => {
+        messageInput.focus();
+        messageInput.value = prompt;
+      };
+
+      const uploadFile = async () => {
+        if (!fileInput.files.length) return;
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        try {
+          const response = await fetch('/upload', {
+            method: 'POST',
+            body: formData
+          });
+
+          const data = await response.json();
+          showToast(data.message || 'File uploaded');
+        } catch (err) {
+          console.error(err);
+          showToast('Upload failed, try again.');
+        }
+      };
+
+      const generateImage = async () => {
+        const prompt = imagePromptInput.value.trim();
+        if (!prompt) {
+          showToast('Add a prompt to create an image.');
+          return;
+        }
+
+        setChipStatus('Generating art...', 'var(--accent)');
+        try {
+          const response = await fetch('/generate-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt })
+          });
+
+          const data = await response.json();
+          if (!data.image) {
+            showToast('No image returned.');
+            setChipStatus('Model error', '#ff5d5d');
+            return;
+          }
+
+          addMessage('assistant', 'data:image/png;base64,' + data.image, true);
+          setChipStatus('Image ready', 'var(--accent-strong)');
+        } catch (err) {
+          console.error(err);
+          setChipStatus('Image failed', '#ff5d5d');
+          showToast('Could not generate the image.');
+        }
+      };
+
+      const checkAuthStatus = async () => {
+        try {
+          const res = await fetch('/auth/status');
+          const { user } = await res.json();
+
+          if (user) {
+            document.body.classList.add('signed-in');
+            statusText.textContent = `${user.name} • ${user.email}`;
+            connectionStatus.textContent = 'Authenticated';
+            logoutButton.style.display = 'inline-flex';
+            setChipStatus('Google OAuth ready', 'var(--accent-strong)');
+          } else {
+            document.body.classList.remove('signed-in');
+            statusText.textContent = 'Not signed in yet';
+            connectionStatus.textContent = 'Guest';
+            logoutButton.style.display = 'none';
+            setChipStatus('Ready', 'var(--text)');
+          }
+        } catch (err) {
+          console.error(err);
+          statusText.textContent = 'Unable to reach server';
+          connectionStatus.textContent = 'Offline';
+          setChipStatus('Offline', '#ff5d5d');
+        }
+      };
+
+      const openGoogleAuth = () => {
+        const state = encodeURIComponent(window.location.pathname);
+        window.location.href = `/auth/google?state=${state}`;
+      };
+
+      const logout = async () => {
+        try {
+          await fetch('/auth/logout', { method: 'POST' });
+        } catch (err) {
+          console.error(err);
+        }
+        checkAuthStatus();
+      };
+
+      quickPromptButtons.forEach((btn) =>
+        btn.addEventListener('click', () => triggerQuickPrompt(btn.dataset.prompt))
+      );
+
+      sendButton.addEventListener('click', sendMessage);
+      newChatButton.addEventListener('click', newChat);
+      googleLoginButton.addEventListener('click', openGoogleAuth);
+      logoutButton.addEventListener('click', logout);
+      fileInput.addEventListener('change', uploadFile);
+      generateButton.addEventListener('click', generateImage);
+
+      messageInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          sendMessage();
+        }
+      });
+
+      window.addEventListener('load', () => {
+        checkAuthStatus();
+        addMessage('assistant', 'Hello! Super Chatbox is ready. Ask me anything.');
+      });
+    </script>
+  </body>
+</html>
