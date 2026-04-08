@@ -1,449 +1,121 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Chatbox</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* --- Base Reset --- */
+* { margin:0; padding:0; box-sizing:border-box; font-family: 'Roboto', sans-serif; }
+body { background: linear-gradient(135deg, #0f0c29, #302b63, #24243e); display:flex; justify-content:center; align-items:center; min-height:100vh; }
 
-:root {
-  color-scheme: dark;
-  --bg: #04010b;
-  --panel: rgba(11, 12, 34, 0.85);
-  --panel-border: rgba(255, 255, 255, 0.1);
-  --accent: #8b5cf6;
-  --accent-strong: #00f5ff;
-  --text: #f5f5ff;
-  --muted: rgba(245, 245, 255, 0.6);
-  --shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
-}
+/* --- Container --- */
+#super-chatbox { width: 500px; max-width:95%; height:700px; background: rgba(20,20,40,0.95); border-radius:30px; backdrop-filter: blur(12px); box-shadow:0 25px 60px rgba(0,0,0,0.6); display:flex; flex-direction:column; position:relative; overflow:hidden; border:1px solid rgba(255,255,255,0.08); }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+/* --- Header --- */
+.header { padding:20px; font-size:1.8rem; font-weight:700; color:#fff; text-align:center; border-bottom:1px solid rgba(255,255,255,0.1); position:relative; }
+.header::after { content:''; position:absolute; bottom:0; left:15%; width:70%; height:3px; background: linear-gradient(90deg, #ff00ff, #00ffff, #ff00ff); animation: slideGradient 3s linear infinite; }
+@keyframes slideGradient { 0%{background-position:0%}50%{background-position:100%}100%{background-position:0%} }
 
-body {
-  margin: 0;
-  font-family: 'Inter', system-ui, sans-serif;
-  background: radial-gradient(circle at top, rgba(139, 92, 246, 0.35), transparent 45%),
-    radial-gradient(circle at 70% 30%, rgba(0, 245, 255, 0.2), transparent 40%),
-    var(--bg);
-  color: var(--text);
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 32px;
-}
+/* --- Login Area --- */
+.login-area { padding:25px; display:flex; flex-direction:column; gap:15px; background: rgba(255,255,255,0.03); border-radius:25px; margin:15px; }
+.login-area input { padding:15px 20px; border-radius:15px; border:none; outline:none; background: rgba(255,255,255,0.05); color:#fff; transition:0.3s; }
+.login-area input:focus { background: rgba(255,255,255,0.15); }
+.login-area button { padding:15px 20px; border:none; border-radius:15px; background: linear-gradient(45deg,#ff0080,#00c3ff); color:#fff; font-weight:600; cursor:pointer; transition:0.3s; }
+.login-area button:hover { transform:scale(1.05); box-shadow:0 5px 15px rgba(0,255,255,0.3),0 5px 15px rgba(255,0,255,0.3); }
 
-.app-shell {
-  width: min(1200px, 100%);
-  min-height: 80vh;
-  border-radius: 28px;
-  background: linear-gradient(180deg, rgba(9, 9, 24, 0.8), rgba(9, 8, 20, 0.9));
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: var(--shadow);
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 1rem;
-  overflow: hidden;
-  padding: 1.5rem;
-}
+/* Google Sign-in Button */
+.google-btn { display:flex; align-items:center; justify-content:center; gap:10px; background:#fff; color:#000; font-weight:500; border-radius:15px; cursor:pointer; padding:15px; transition:0.3s; }
+.google-btn:hover { transform:scale(1.05); box-shadow:0 5px 15px rgba(0,0,0,0.3); }
 
-.panel {
-  background: var(--panel);
-  border-radius: 24px;
-  padding: 1.5rem;
-  border: 1px solid var(--panel-border);
-  backdrop-filter: blur(16px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
+/* --- Messages --- */
+.messages { flex:1; padding:20px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
+.messages::-webkit-scrollbar{ width:6px; }
+.messages::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius:3px; }
+.messages::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius:3px; }
 
-.left-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
+.message { max-width:75%; padding:12px 18px; border-radius:25px; backdrop-filter: blur(6px); word-wrap:break-word; animation: messagePop 0.3s ease; position:relative; }
+.message.user { align-self:flex-end; background: linear-gradient(135deg, #ff0080, #ff8c00); color:#fff; }
+.message.bot { align-self:flex-start; background: linear-gradient(135deg, #00c3ff, #ffff1c); color:#000; }
 
-.logo-block {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
+@keyframes messagePop { 0%{opacity:0; transform:scale(0.8)}100%{opacity:1; transform:scale(1)} }
 
-.logo-block img {
-  width: 64px;
-  height: 64px;
-  border-radius: 18px;
-  object-fit: cover;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-}
+/* --- Input / Keypad --- */
+.input-area { padding:15px; display:flex; gap:10px; background: rgba(0,0,0,0.25); border-top:1px solid rgba(255,255,255,0.05); }
+.input-area input { flex:1; padding:15px 20px; border-radius:15px; border:none; outline:none; background: rgba(255,255,255,0.05); color:#fff; transition:0.3s; }
+.input-area input:focus { background: rgba(255,255,255,0.15); }
+.input-area button { padding:15px 20px; border:none; border-radius:15px; background: linear-gradient(45deg,#ff0080,#00c3ff); color:#fff; font-weight:600; cursor:pointer; transition:0.3s; }
+.input-area button:hover { transform:scale(1.05); box-shadow: 0 5px 15px rgba(0,255,255,0.3),0 5px 15px rgba(255,0,255,0.3); }
 
-.logo-block h1 {
-  font-family: 'Space Grotesk', 'Inter', sans-serif;
-  font-size: 1.9rem;
-  margin: 0;
-}
+/* Floating Effects */
+#super-chatbox::before, #super-chatbox::after { content:''; position:absolute; width:200%; height:200%; background: radial-gradient(circle, rgba(255,0,255,0.05), transparent 70%); pointer-events:none; }
+#super-chatbox::after { background: radial-gradient(circle, rgba(0,255,255,0.05), transparent 70%); bottom:-50%; right:-50%; top:auto; left:auto; }
 
-.logo-block p {
-  margin: 0.35rem 0 0;
-  color: var(--muted);
-  font-size: 0.95rem;
-}
+/* Bot typing animation */
+.bot-typing { display:flex; align-items:center; gap:5px; }
+.bot-typing .dot { width:10px; height:10px; border-radius:50%; background:#00ffff; animation: blink 1.5s infinite; }
+.bot-typing .dot:nth-child(2){animation-delay:0.3s;} .bot-typing .dot:nth-child(3){animation-delay:0.6s;}
+@keyframes blink { 0%,80%,100%{opacity:0} 40%{opacity:1} }
 
-.feature-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 0.85rem;
-}
+/* Responsive */
+@media(max-width:550px){#super-chatbox{width:95%;height:90vh;}.header{font-size:1.4rem;}}
+</style>
+</head>
+<body>
+<div id="super-chatbox">
 
-.feature-card {
-  background: rgba(255, 255, 255, 0.02);
-  border-radius: 16px;
-  padding: 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  transition: 0.3s ease;
-}
+  <!-- Header -->
+  <div class="header">Super Chatbox</div>
 
-.feature-card h3 {
-  margin: 0;
-  font-size: 1rem;
-}
+  <!-- Login Area -->
+  <div class="login-area">
+    <input type="text" placeholder="Email or Username">
+    <input type="password" placeholder="Password">
+    <button>Login</button>
+    <div class="google-btn">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="20">
+      Sign in with Google
+    </div>
+  </div>
 
-.feature-card p {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
+  <!-- Messages -->
+  <div class="messages">
+    <div class="message bot">Hello! Welcome to Super Chatbox 🤖</div>
+  </div>
 
-.feature-card:hover {
-  border-color: var(--accent);
-  background: rgba(139, 92, 246, 0.08);
-}
+  <!-- Input Area / Keypad -->
+  <div class="input-area">
+    <input type="text" placeholder="Type a message...">
+    <button>Send</button>
+  </div>
 
-.login-card {
-  background: rgba(255, 255, 255, 0.02);
-  border-radius: 18px;
-  padding: 1.4rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
+</div>
 
-.login-card__header span {
-  display: block;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
+<script>
+// --- Minimal JS for demo purposes ---
+const messagesContainer = document.querySelector('.messages');
+const inputField = document.querySelector('.input-area input');
+const sendBtn = document.querySelector('.input-area button');
 
-.hint-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.85rem;
-  padding: 0.35rem 0.7rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: var(--muted);
-}
+sendBtn.addEventListener('click', () => {
+  if(!inputField.value) return;
+  const userMsg = document.createElement('div');
+  userMsg.classList.add('message', 'user');
+  userMsg.textContent = inputField.value;
+  messagesContainer.appendChild(userMsg);
+  inputField.value='';
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
-.primary-btn,
-.secondary-btn,
-.ghost-btn,
-.google-btn {
-  font-size: 0.95rem;
-  font-weight: 600;
-  border-radius: 14px;
-  border: none;
-  cursor: pointer;
-  padding: 0.9rem 1.1rem;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-}
+  // Bot reply demo
+  const botMsg = document.createElement('div');
+  botMsg.classList.add('message', 'bot');
+  botMsg.textContent = 'Processing...';
+  messagesContainer.appendChild(botMsg);
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
-.google-btn {
-  background: #fff;
-  color: #0f0c29;
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-}
-
-.google-btn img {
-  width: 20px;
-  height: 20px;
-}
-
-.primary-btn {
-  background: linear-gradient(120deg, var(--accent), var(--accent-strong));
-  color: var(--bg);
-  box-shadow: 0 12px 30px rgba(139, 92, 246, 0.3);
-}
-
-.secondary-btn {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.ghost-btn {
-  background: transparent;
-  color: var(--text);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.primary-btn:hover,
-.secondary-btn:hover,
-.ghost-btn:hover,
-.google-btn:hover {
-  transform: translateY(-2px) scale(1.01);
-  box-shadow: 0 16px 35px rgba(0, 0, 0, 0.4);
-}
-
-.quick-prompts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.quick-prompts button {
-  flex: 1 1 140px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: var(--text);
-  padding: 0.6rem 0.9rem;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: 0.2s ease;
-}
-
-.quick-prompts button:hover {
-  border-color: var(--accent-strong);
-  color: var(--accent-strong);
-}
-
-.chat-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  position: relative;
-}
-
-.chat-panel__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-bottom: 0.3rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.chat-panel__header h2 {
-  margin: 0;
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 1.4rem;
-}
-
-.chip {
-  padding: 0.25rem 0.9rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  background: rgba(0, 245, 255, 0.15);
-  color: var(--accent-strong);
-  border: 1px solid rgba(0, 245, 255, 0.35);
-}
-
-.chat-panel__messages {
-  flex: 1;
-  padding-right: 0.5rem;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.chat-panel__messages::-webkit-scrollbar {
-  width: 6px;
-}
-
-.chat-panel__messages::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 999px;
-}
-
-.message {
-  max-width: 80%;
-  padding: 0.95rem 1.2rem;
-  border-radius: 20px;
-  font-size: 0.95rem;
-  line-height: 1.4;
-  position: relative;
-  color: var(--text);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.35);
-}
-
-.message.user {
-  align-self: flex-end;
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.95), rgba(255, 165, 0, 0.9));
-}
-
-.message.assistant {
-  align-self: flex-start;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: var(--text);
-}
-
-.message img {
-  width: 100%;
-  border-radius: 16px;
-  margin-top: 0.5rem;
-  display: block;
-}
-
-.bot-typing {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.bot-typing span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent-strong);
-  animation: blink 1.6s infinite ease-in-out;
-}
-
-.bot-typing span:nth-child(2) {
-  animation-delay: 0.2s;
-}
-
-.bot-typing span:nth-child(3) {
-  animation-delay: 0.4s;
-}
-
-@keyframes blink {
-  0%,
-  100% {
-    opacity: 0.2;
-    transform: scale(0.8);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.chat-panel__footer {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-}
-
-.chat-panel__footer textarea {
-  width: 100%;
-  border-radius: 20px;
-  padding: 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--text);
-  min-height: 110px;
-  resize: none;
-  font-size: 1rem;
-  font-family: 'Inter', sans-serif;
-}
-
-.footer-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.file-upload {
-  cursor: pointer;
-  font-size: 0.9rem;
-  padding: 0.9rem 1rem;
-  border-radius: 14px;
-  border: 1px dashed rgba(255, 255, 255, 0.3);
-  color: var(--muted);
-  transition: border-color 0.2s ease;
-}
-
-.file-upload:hover {
-  border-color: var(--accent-strong);
-}
-
-.image-row {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-.image-row input {
-  flex: 1;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  padding: 0.8rem 1rem;
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--text);
-  outline: none;
-}
-
-.toast {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 0.85rem 1.2rem;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  color: var(--text);
-  font-size: 0.95rem;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-}
-
-.toast.visible {
-  opacity: 1;
-}
-
-.status-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.88rem;
-  color: var(--muted);
-}
-
-.status-row strong {
-  color: var(--text);
-}
-
-.signed-in .google-btn {
-  opacity: 0.3;
-  pointer-events: none;
-}
-
-.signed-in #logout-btn {
-  display: inline-flex;
-}
-
-#logout-btn {
-  display: none;
-}
-
-@media (max-width: 900px) {
-  body {
-    padding: 12px;
-  }
-
-  .app-shell {
-    grid-template-columns: 1fr;
-  }
-}
+  setTimeout(()=>{botMsg.textContent='Hello! This is Super Chatbox AI response.';},1500);
+});
+</script>
+</body>
+</html>
